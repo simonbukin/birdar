@@ -8,17 +8,17 @@ Phased plan. Each phase ends with something testable in the browser. **Strict ru
 
 Get the foundation in place so every subsequent phase can build on it. Nothing visible yet, but the app should compile and run.
 
-- [ ] **0.1** Install all dependencies
+- [x]**0.1** Install all dependencies
   ```bash
   npm install react-map-gl mapbox-gl @tanstack/react-query @tanstack/react-query-devtools motion lucide-react lru-cache
   ```
 
-- [ ] **0.2** Fix environment variables in `.env.local`
+- [x]**0.2** Fix environment variables in `.env.local`
   - Rename `MAPBOX_PUBLIC_TOKEN` to `NEXT_PUBLIC_MAPBOX_TOKEN` (required by Next.js for client-side access).
   - Confirm `XENO_CANTO_API_KEY` is present (already done).
   - `EBIRD_API_KEY` stays as-is (server-side only, no prefix needed).
 
-- [ ] **0.3** Create `lib/types.ts` with all shared TypeScript types
+- [x]**0.3** Create `lib/types.ts` with all shared TypeScript types
   - `EBirdObservation` - raw eBird API response shape per observation (`speciesCode`, `comName`, `sciName`, `locName`, `obsDt`, `howMany`, `lat`, `lng`, `obsValid`, `obsReviewed`, `subId`).
   - `BirdSighting` - our enriched observation after merging common + notable (`speciesCode`, `comName`, `sciName`, `locName`, `obsDt`, `howMany`, `lat`, `lng`, `rarity: 'common' | 'notable'`).
   - `BirdSightingsGeoJSON` - typed GeoJSON `FeatureCollection` with `BirdSighting` properties.
@@ -26,7 +26,7 @@ Get the foundation in place so every subsequent phase can build on it. Nothing v
   - `BirdAudio` - XenoCanto response shaped by our route handler (`audioUrl`, `recordist`, `licenseUrl`, `duration`, `type`).
   - No `any` anywhere. All API responses get explicit types.
 
-- [ ] **0.4** Set up `globals.css` with design tokens
+- [x]**0.4** Set up `globals.css` with design tokens
   - Replace the current `globals.css` content. Define all design tokens via `@theme`:
     ```css
     @import "tailwindcss";
@@ -61,26 +61,26 @@ Get the foundation in place so every subsequent phase can build on it. Nothing v
   - These are rough starter values. Colors will be refined later. The point is to establish the token architecture so we never hardcode colors.
   - Include basic dark mode support via `@custom-variant` and `:root` / `.dark` overrides for the semantic color tokens.
 
-- [ ] **0.5** Set up fonts in `layout.tsx`
+- [x]**0.5** Set up fonts in `layout.tsx`
   - Import `Rubik` and `Outfit` from `next/font/google`.
   - Create CSS variable bindings: `--font-rubik`, `--font-outfit`.
   - Apply both variable classes to `<html>`.
   - Update metadata (title: "Birdar", description: "Discover birds around you").
 
-- [ ] **0.6** Set up TanStack Query provider
+- [x]**0.6** Set up TanStack Query provider
   - Create `app/providers.tsx` as a `"use client"` component.
   - `QueryClientProvider` with `QueryClient` initialized via `useState`.
   - Default options: `staleTime: 30_000`.
   - Include `ReactQueryDevtools` in dev.
   - Wrap `{children}` in `layout.tsx` with `<Providers>`.
 
-- [ ] **0.7** Create the server-side cache utility
+- [x]**0.7** Create the server-side cache utility
   - Create `lib/cache.ts` using the `lru-cache` npm package (battle-tested, 40M+ weekly downloads).
   - Export a typed `apiCache` instance: `new LRUCache<string, unknown>({ max: 500, ttl: 5 * 60 * 1000 })`.
   - Export typed helper functions: `getCached<T>(key: string): T | undefined` and `setCache(key: string, data: unknown, ttl?: number): void`.
   - The `ttl` override lets callers set longer TTLs for species info (24h) vs observation data (5min).
 
-- [ ] **0.8** Verify it compiles
+- [x]**0.8** Verify it compiles
   - Run `npm run dev`. The page should load (blank/default content is fine). No errors in terminal. TanStack Query devtools icon should appear in bottom corner.
 
 **Checkpoint: App compiles, tokens are defined, providers are wired, cache utility exists.**
@@ -91,14 +91,14 @@ Get the foundation in place so every subsequent phase can build on it. Nothing v
 
 Get a Mapbox map rendering in the browser with the user's location.
 
-- [ ] **1.1** Create the geolocation hook
+- [x]**1.1** Create the geolocation hook
   - Create `hooks/use-geolocation.ts` as a `"use client"` hook.
   - Call `navigator.geolocation.getCurrentPosition()` on mount.
   - Return `{ latitude, longitude, loading, error }`.
   - Default fallback: San Francisco (37.7749, -122.4194) if denied or unavailable.
   - Store last known location in `localStorage` for faster subsequent loads.
 
-- [ ] **1.2** Create the map component
+- [x]**1.2** Create the map component
   - Create `components/map.tsx` as a `"use client"` component.
   - Import `Map` from `react-map-gl/mapbox` and `mapbox-gl/dist/mapbox-gl.css`.
   - Accept props: `latitude`, `longitude` (initial center).
@@ -108,12 +108,12 @@ Get a Mapbox map rendering in the browser with the user's location.
     - `initialViewState={{ longitude, latitude, zoom: 12 }}`
     - Full width/height styling.
 
-- [ ] **1.3** Dynamic import in page.tsx
+- [x]**1.3** Dynamic import in page.tsx
   - In `app/page.tsx`, use `next/dynamic` to import the map component with `{ ssr: false }`.
   - Render the map component, passing geolocation coordinates.
   - Show a simple loading state while geolocation resolves.
 
-- [ ] **1.4** Verify in browser
+- [x]**1.4** Verify in browser
   - Map should render full-screen, centered on your current location (or SF). Pan, zoom, tilt should all work.
 
 **Checkpoint: Full-screen Mapbox map, centered on user location.**
@@ -124,7 +124,7 @@ Get a Mapbox map rendering in the browser with the user's location.
 
 Build the server-side data pipeline. No UI changes yet - test via browser URL bar or curl.
 
-- [ ] **2.1** Create the eBird nearby birds route
+- [x]**2.1** Create the eBird nearby birds route
   - Create `app/api/birds/nearby/route.ts`.
   - `export const dynamic = 'force-dynamic'`
   - `GET` handler accepting query params: `lat`, `lng`.
@@ -140,7 +140,7 @@ Build the server-side data pipeline. No UI changes yet - test via browser URL ba
     - Cache the result.
   - Return the GeoJSON as `NextResponse.json()`.
 
-- [ ] **2.2** Create the bird info route
+- [x]**2.2** Create the bird info route
   - Create `app/api/birds/[speciesCode]/info/route.ts`.
   - `GET` handler, extract `speciesCode` from params.
   - Accept `?name=American+Robin` query param (common name for Wikipedia lookup).
@@ -152,7 +152,7 @@ Build the server-side data pipeline. No UI changes yet - test via browser URL ba
     - Cache the result.
   - Return shaped `BirdInfo` response.
 
-- [ ] **2.3** Create the bird audio route
+- [x]**2.3** Create the bird audio route
   - Create `app/api/birds/[speciesCode]/audio/route.ts`.
   - `GET` handler, extract `speciesCode` from params.
   - Accept `?name=American+Robin` query param.
@@ -166,7 +166,7 @@ Build the server-side data pipeline. No UI changes yet - test via browser URL ba
     - Cache the result.
   - Return shaped `BirdAudio | { audioUrl: null }` response.
 
-- [ ] **2.4** Test all routes manually
+- [x]**2.4** Test all routes manually
   - Hit each route in the browser:
     - `/api/birds/nearby?lat=37.77&lng=-122.42` - should return GeoJSON.
     - `/api/birds/norcar/info?name=Northern+Cardinal` - should return Wikipedia summary.
@@ -181,7 +181,7 @@ Build the server-side data pipeline. No UI changes yet - test via browser URL ba
 
 Connect the API to the map. Sightings appear as colored dots.
 
-- [ ] **3.1** Create TanStack Query hooks
+- [x]**3.1** Create TanStack Query hooks
   - Create `hooks/use-nearby-birds.ts`:
     - `useQuery` with key `['birds', 'nearby', lat, lng]`.
     - `queryFn` fetches `/api/birds/nearby?lat=${lat}&lng=${lng}`.
@@ -200,7 +200,7 @@ Connect the API to the map. Sightings appear as colored dots.
     - `enabled: !!speciesCode`, `staleTime: Infinity`.
     - Returns typed `BirdAudio | { audioUrl: null }`.
 
-- [ ] **3.2** Add GeoJSON source and layers to the map
+- [x]**3.2** Add GeoJSON source and layers to the map
   - In `components/map.tsx`:
     - Accept a `geojson` prop (the typed `FeatureCollection` from the query).
     - Add a `<Source>` component with `id="bird-sightings"`, `type="geojson"`, `data={geojson}`, `cluster={true}`, `clusterMaxZoom={14}`, `clusterRadius={50}`.
@@ -213,7 +213,7 @@ Connect the API to the map. Sightings appear as colored dots.
     - Add click handler on unclustered points: use `map.queryRenderedFeatures()` on click, extract properties, call `onBirdSelect(properties)` callback prop.
     - Add click handler on clusters: zoom into the cluster on click via `map.easeTo()`.
 
-- [ ] **3.3** Wire up the data flow in page.tsx
+- [x]**3.3** Wire up the data flow in page.tsx
   - `app/page.tsx` becomes a `"use client"` component.
   - Use `useGeolocation()` to get coordinates.
   - Use `useNearbyBirds(lat, lng)` to get GeoJSON.
@@ -222,7 +222,7 @@ Connect the API to the map. Sightings appear as colored dots.
   - Pass `onBirdSelect` callback to map.
   - For now, just `console.log` the selected bird (panel comes next phase).
 
-- [ ] **3.4** Verify in browser
+- [x]**3.4** Verify in browser
   - Map should show colored dots for bird sightings. Notable birds should be a different color. Clusters should form at lower zoom. Clicking a dot should log its properties to console. Data should auto-refresh every 30 seconds (visible in TanStack Query devtools).
 
 **Checkpoint: Bird sightings render on the map as colored, clustered dots. Clicking logs data. Polling works.**
@@ -233,7 +233,7 @@ Connect the API to the map. Sightings appear as colored dots.
 
 Show bird info when a sighting is clicked.
 
-- [ ] **4.1** Create the audio player sub-component
+- [x]**4.1** Create the audio player sub-component
   - Create `components/audio-player.tsx` as a `"use client"` component.
   - Props: `audioUrl: string | null`, `recordist: string`, `licenseUrl: string`.
   - Use `useRef<HTMLAudioElement>` for the audio element.
@@ -244,7 +244,7 @@ Show bird info when a sighting is clicked.
     - Duration text.
   - If `audioUrl` is null, show "No recording available" message.
 
-- [ ] **4.2** Create the detail panel component
+- [x]**4.2** Create the detail panel component
   - Create `components/detail-panel.tsx` as a `"use client"` component.
   - Props: `bird: BirdSighting | null`, `onClose: () => void`.
   - When `bird` is not null, render a panel/card overlaying the bottom-right of the map.
@@ -258,7 +258,7 @@ Show bird info when a sighting is clicked.
     - **Observation details:** "Spotted {howMany} at {locName} on {obsDt}".
     - **Attribution footer:** "Photo via Wikipedia, CC BY-SA. Recording by {recordist}, via xeno-canto.org."
 
-- [ ] **4.3** Add Motion animations
+- [x]**4.3** Add Motion animations
   - Wrap the panel in `motion.div` with:
     - `initial={{ opacity: 0, y: 20, scale: 0.95 }}`
     - `animate={{ opacity: 1, y: 0, scale: 1 }}`
@@ -266,12 +266,12 @@ Show bird info when a sighting is clicked.
   - Wrap in `<AnimatePresence>` in the parent (`page.tsx`) so exit animations work.
   - Keep animations small and snappy (`duration: 0.2`, `ease: "easeOut"`).
 
-- [ ] **4.4** Wire up in page.tsx
+- [x]**4.4** Wire up in page.tsx
   - When `selectedBird` is set, render `<DetailPanel>`.
   - Wrap in `<AnimatePresence>`.
   - Pass `onClose` to clear `selectedBird` state.
 
-- [ ] **4.5** Verify in browser
+- [x]**4.5** Verify in browser
   - Click a bird dot -> panel slides in with photo, summary, and audio player. Play button plays the bird call. Close button dismisses. Animation is smooth.
 
 **Checkpoint: Full bird detail panel with photo, summary, audio, and attribution. Animations work.**
@@ -282,28 +282,28 @@ Show bird info when a sighting is clicked.
 
 Refinements to make it feel like a real app.
 
-- [ ] **5.1** Add loading and error states
+- [x]**5.1** Add loading and error states
   - **Initial load:** While geolocation resolves and first bird data fetches, show a centered loading state ("Finding birds near you..." text with a subtle pulse animation).
   - **Map loading:** The dynamic import shows a loading placeholder until Mapbox initializes.
   - **Bird detail loading:** Skeleton loaders for the image, summary, and audio sections while Wikipedia/XenoCanto data loads.
   - **Error states:** If eBird API fails, show a dismissable toast/banner: "Couldn't fetch bird data. Retrying..." (TanStack Query will auto-retry).
   - **No birds found:** If the GeoJSON comes back empty, show a message overlaying the map: "No recent sightings in this area. Try zooming out or moving the map."
 
-- [ ] **5.2** Add map interaction refinements
+- [x]**5.2** Add map interaction refinements
   - **User location marker:** Add a pulsing blue dot at the user's current location (separate from bird sightings). Use a Mapbox `<Marker>` with a custom CSS-animated div.
   - **Cursor:** Change cursor to pointer when hovering over a bird dot (`interactiveLayerIds` prop on `<Map>`).
   - **Fly-to on re-center:** Add a small "re-center" button (Lucide `Locate` icon) that flies back to the user's location.
 
-- [ ] **5.3** Add header / branding overlay
+- [x]**5.3** Add header / branding overlay
   - Small top-left overlay on the map with "Birdar" in `font-display`, subtle background blur.
   - Small indicator showing "Live - {n} birds nearby" with a pulsing dot to indicate the feed is active.
 
-- [ ] **5.4** Add responsive / mobile considerations
+- [x]**5.4** Add responsive / mobile considerations
   - Bird detail panel: on small screens (`< md` breakpoint), render as a bottom sheet taking ~60% of the screen height instead of a side panel.
   - Map controls (zoom, re-center) should be touch-friendly sized (min 44px tap target).
   - Font sizes scale appropriately.
 
-- [ ] **5.5** Final styling pass
+- [x]**5.5** Final styling pass
   - Refine design token values (exact colors, shadows, radii) to match the "bright and airy with a touch of brutalism" aesthetic described in the original spec.
   - Ensure the map style (`outdoors-v12` or a custom style) complements the UI.
   - Test dark mode if time permits.

@@ -1,65 +1,120 @@
-import Image from "next/image";
+"use client";
+
+import { useState } from "react";
+import dynamic from "next/dynamic";
+import { AnimatePresence, motion } from "motion/react";
+import { useGeolocation } from "@/hooks/use-geolocation";
+import { useNearbyBirds } from "@/hooks/use-nearby-birds";
+import { DetailPanel } from "@/components/detail-panel";
+import { Locate, AlertCircle } from "lucide-react";
+import type { BirdSighting } from "@/lib/types";
+
+const BirdarMap = dynamic(
+  () => import("@/components/map").then((mod) => mod.BirdarMap),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-screen w-full items-center justify-center bg-surface">
+        <p className="animate-pulse font-display text-lg text-on-surface-muted">
+          Loading map...
+        </p>
+      </div>
+    ),
+  }
+);
 
 export default function Home() {
+  const { latitude, longitude, loading: geoLoading } = useGeolocation();
+  const {
+    data: geojson,
+    isLoading: birdsLoading,
+    error: birdsError,
+    isFetching,
+  } = useNearbyBirds(latitude, longitude);
+  const [selectedBird, setSelectedBird] = useState<BirdSighting | null>(null);
+
+  if (geoLoading) {
+    return (
+      <div className="flex h-screen w-full flex-col items-center justify-center gap-3 bg-surface">
+        <Locate size={32} className="animate-pulse text-primary" />
+        <p className="font-display text-lg text-on-surface-muted">
+          Finding birds near you...
+        </p>
+      </div>
+    );
+  }
+
+  const birdCount = geojson?.features.length ?? 0;
+  const noBirds = !birdsLoading && !birdsError && birdCount === 0;
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+    <div className="relative h-screen w-full overflow-hidden">
+      <BirdarMap
+        latitude={latitude}
+        longitude={longitude}
+        geojson={geojson}
+        onBirdSelect={setSelectedBird}
+      />
+
+      {/* Branding */}
+      <div className="absolute left-4 top-4 z-10 flex items-center gap-3 rounded-lg bg-surface-elevated/80 px-4 py-2 shadow-md backdrop-blur-md">
+        <h1 className="font-display text-xl font-bold text-on-surface">
+          Birdar
+        </h1>
+        {!birdsLoading && birdCount > 0 && (
+          <div className="flex items-center gap-1.5 text-sm text-on-surface-muted">
+            <span
+              className={`h-2 w-2 rounded-full ${isFetching ? "animate-pulse bg-accent" : "bg-primary"}`}
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+            <span>
+              {birdCount} bird{birdCount !== 1 ? "s" : ""} nearby
+            </span>
+          </div>
+        )}
+      </div>
+
+      {/* Error banner */}
+      <AnimatePresence>
+        {birdsError && (
+          <motion.div
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            className="absolute left-1/2 top-4 z-10 flex -translate-x-1/2 items-center gap-2 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-700 shadow-md"
           >
-            Documentation
-          </a>
-        </div>
-      </main>
+            <AlertCircle size={16} />
+            <span>Couldn&apos;t fetch bird data. Retrying...</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* No birds overlay */}
+      <AnimatePresence>
+        {noBirds && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="absolute bottom-20 left-1/2 z-10 -translate-x-1/2 rounded-lg bg-surface-elevated/90 px-6 py-3 text-center shadow-md backdrop-blur-md"
+          >
+            <p className="text-sm text-on-surface-muted">
+              No recent sightings in this area. Try zooming out or moving the
+              map.
+            </p>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Detail panel */}
+      <AnimatePresence>
+        {selectedBird && (
+          <DetailPanel
+            key={selectedBird.speciesCode + selectedBird.obsDt}
+            bird={selectedBird}
+            onClose={() => setSelectedBird(null)}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }
