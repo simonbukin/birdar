@@ -1,6 +1,7 @@
 "use client";
 
-import { X, MapPin, Calendar, Bird } from "lucide-react";
+import { useState } from "react";
+import { X, MapPin, Clock, Bird, Copy, Check, ExternalLink, ChevronLeft, ChevronRight } from "lucide-react";
 import Image from "next/image";
 import { motion } from "motion/react";
 import { useBirdInfo } from "@/hooks/use-bird-info";
@@ -8,12 +9,32 @@ import { useBirdAudio } from "@/hooks/use-bird-audio";
 import { AudioPlayer } from "./audio-player";
 import type { BirdSighting } from "@/lib/types";
 
+function relativeTime(obsDt: string): string {
+  const ms = Date.now() - new Date(obsDt).getTime();
+  const minutes = Math.floor(ms / (1000 * 60));
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  return `${days}d ago`;
+}
+
 interface DetailPanelProps {
   bird: BirdSighting;
+  coLocatedBirds?: BirdSighting[];
+  onBirdChange?: (bird: BirdSighting) => void;
   onClose: () => void;
 }
 
-export function DetailPanel({ bird, onClose }: DetailPanelProps) {
+export function DetailPanel({ bird, coLocatedBirds = [], onBirdChange, onClose }: DetailPanelProps) {
+  const [copied, setCopied] = useState(false);
+
+  const currentIndex = coLocatedBirds.findIndex(
+    (b) => b.speciesCode === bird.speciesCode && b.obsDt === bird.obsDt
+  );
+  const hasPagination = coLocatedBirds.length > 1;
+
   const { data: info, isLoading: infoLoading } = useBirdInfo(
     bird.speciesCode,
     bird.comName
@@ -66,6 +87,32 @@ export function DetailPanel({ bird, onClose }: DetailPanelProps) {
       </div>
 
       <div className="flex flex-col gap-3 p-4">
+        {hasPagination && (
+          <div className="flex items-center justify-between">
+            <button
+              onClick={() => {
+                const prev = (currentIndex - 1 + coLocatedBirds.length) % coLocatedBirds.length;
+                onBirdChange?.(coLocatedBirds[prev]);
+              }}
+              className="flex h-7 w-7 items-center justify-center rounded-full transition-colors hover:bg-border"
+            >
+              <ChevronLeft size={16} className="text-on-surface-muted" />
+            </button>
+            <span className="text-xs tabular-nums text-on-surface-muted">
+              {currentIndex + 1} of {coLocatedBirds.length} at this location
+            </span>
+            <button
+              onClick={() => {
+                const next = (currentIndex + 1) % coLocatedBirds.length;
+                onBirdChange?.(coLocatedBirds[next]);
+              }}
+              className="flex h-7 w-7 items-center justify-center rounded-full transition-colors hover:bg-border"
+            >
+              <ChevronRight size={16} className="text-on-surface-muted" />
+            </button>
+          </div>
+        )}
+
         <div>
           <h2 className="font-display text-xl font-bold text-on-surface">
             {bird.comName}
@@ -110,17 +157,39 @@ export function DetailPanel({ bird, onClose }: DetailPanelProps) {
           )}
         </div>
 
-        <div className="flex flex-col gap-1 border-t border-border pt-3 text-xs text-on-surface-muted">
+        <div className="flex flex-col gap-1.5 border-t border-border pt-3 text-xs text-on-surface-muted">
           <div className="flex items-center gap-1.5">
-            <MapPin size={12} />
+            <Clock size={12} className="shrink-0" />
             <span>
-              {bird.howMany > 1 ? `${bird.howMany} spotted` : "Spotted"} at{" "}
-              {bird.locName}
+              {bird.howMany > 1 ? `${bird.howMany} spotted` : "Spotted"}{" "}
+              {relativeTime(bird.obsDt)}
             </span>
           </div>
           <div className="flex items-center gap-1.5">
-            <Calendar size={12} />
-            <span>{bird.obsDt}</span>
+            <MapPin size={12} className="shrink-0" />
+            <span className="truncate">{bird.locName}</span>
+          </div>
+          <div className="flex items-center gap-1">
+            <a
+              href={`https://www.google.com/maps?q=${bird.lat},${bird.lng}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1 text-primary hover:underline"
+            >
+              <ExternalLink size={10} />
+              <span>{bird.lat.toFixed(4)}, {bird.lng.toFixed(4)}</span>
+            </a>
+            <button
+              onClick={() => {
+                navigator.clipboard.writeText(`${bird.lat},${bird.lng}`);
+                setCopied(true);
+                setTimeout(() => setCopied(false), 1500);
+              }}
+              className="ml-1 flex items-center gap-0.5 rounded px-1 py-0.5 transition-colors hover:bg-border"
+              title="Copy coordinates"
+            >
+              {copied ? <Check size={10} className="text-primary" /> : <Copy size={10} />}
+            </button>
           </div>
         </div>
 

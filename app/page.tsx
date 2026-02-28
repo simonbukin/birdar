@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { AnimatePresence, motion } from "motion/react";
 import { useGeolocation } from "@/hooks/use-geolocation";
@@ -8,7 +8,8 @@ import { useNearbyBirds } from "@/hooks/use-nearby-birds";
 import { DetailPanel } from "@/components/detail-panel";
 import { SplashScreen } from "@/components/splash-screen";
 import { BirdLog } from "@/components/bird-log";
-import { AlertCircle } from "lucide-react";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { AlertCircle, Clock } from "lucide-react";
 import type { BirdSighting } from "@/lib/types";
 
 const BirdarMap = dynamic(
@@ -36,6 +37,7 @@ export default function Home() {
   const [selectedBird, setSelectedBird] = useState<BirdSighting | null>(null);
   const [flyToBird, setFlyToBird] = useState<BirdSighting | null>(null);
   const [logOpen, setLogOpen] = useState(false);
+  const [logScrollTop, setLogScrollTop] = useState(0);
   const [splashDismissed, setSplashDismissed] = useState(false);
 
   const handleLogSelect = useCallback((bird: BirdSighting) => {
@@ -54,6 +56,13 @@ export default function Home() {
   const birdCount = geojson?.features.length ?? 0;
   const noBirds = !birdsLoading && !birdsError && birdCount === 0;
 
+  const coLocatedBirds = useMemo(() => {
+    if (!selectedBird || !geojson) return [];
+    return geojson.features
+      .filter((f) => f.properties.lat === selectedBird.lat && f.properties.lng === selectedBird.lng)
+      .map((f) => f.properties);
+  }, [selectedBird, geojson]);
+
   return (
     <div className="relative h-screen w-full overflow-hidden">
       <AnimatePresence>
@@ -68,10 +77,12 @@ export default function Home() {
         flyToBird={flyToBird}
       />
 
+      <ThemeToggle />
+
       {/* Branding */}
       <button
         onClick={() => setLogOpen((prev) => !prev)}
-        className="absolute left-4 top-4 z-10 flex items-center gap-3 rounded-lg bg-surface-elevated/80 px-4 py-2 shadow-md backdrop-blur-md transition-colors hover:bg-surface-elevated"
+        className="absolute left-4 top-4 z-30 flex items-center gap-3 rounded-lg bg-surface-elevated/80 px-4 py-2 shadow-md backdrop-blur-md transition-colors hover:bg-surface-elevated"
       >
         <h1 className="font-display text-xl font-bold text-on-surface">
           Birdar
@@ -84,17 +95,19 @@ export default function Home() {
             <span>
               {birdCount} bird{birdCount !== 1 ? "s" : ""} nearby
             </span>
+            <Clock size={14} className="ml-0.5 text-on-surface-muted" />
           </div>
         )}
       </button>
 
-      {/* Bird log panel */}
+      {/* Bird log dropdown */}
       <AnimatePresence>
         {logOpen && (
           <BirdLog
             geojson={geojson}
             onSelect={handleLogSelect}
-            onClose={() => setLogOpen(false)}
+            savedScrollTop={logScrollTop}
+            onScrollChange={setLogScrollTop}
           />
         )}
       </AnimatePresence>
@@ -135,8 +148,10 @@ export default function Home() {
       <AnimatePresence>
         {selectedBird && (
           <DetailPanel
-            key={selectedBird.speciesCode + selectedBird.obsDt}
+            key={`${selectedBird.speciesCode}-${selectedBird.obsDt}-${selectedBird.lat}`}
             bird={selectedBird}
+            coLocatedBirds={coLocatedBirds}
+            onBirdChange={setSelectedBird}
             onClose={() => setSelectedBird(null)}
           />
         )}

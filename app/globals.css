@@ -29,6 +29,20 @@
   --shadow-lg: 0 12px 32px oklch(0.2 0 0 / 0.12);
 }
 
+.dark {
+  --color-surface: oklch(0.15 0.01 260);
+  --color-surface-elevated: oklch(0.2 0.015 260);
+  --color-on-surface: oklch(0.92 0.01 90);
+  --color-on-surface-muted: oklch(0.6 0.02 260);
+  --color-primary: oklch(0.65 0.15 160);
+  --color-primary-light: oklch(0.55 0.12 160);
+  --color-accent: oklch(0.7 0.18 55);
+  --color-accent-light: oklch(0.6 0.14 55);
+  --color-rare: oklch(0.6 0.22 300);
+  --color-common: oklch(0.55 0.15 170);
+  --color-border: oklch(0.3 0.015 260);
+}
+
 body {
   background: var(--color-surface);
   color: var(--color-on-surface);
@@ -38,18 +52,18 @@ body {
 @keyframes pulse-ring {
   0% {
     transform: scale(1);
-    opacity: 0.8;
+    opacity: 0.35;
   }
   70% {
-    transform: scale(1.8);
+    transform: scale(2);
     opacity: 0;
   }
   100% {
-    transform: scale(1.8);
+    transform: scale(2);
     opacity: 0;
   }
 }
 
 .pulse-ring {
-  animation: pulse-ring 2s ease-out infinite;
+  animation: pulse-ring 2.5s ease-out infinite;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Map as MapGL, Source, Layer, Marker } from "react-map-gl/mapbox";
 import type { MapMouseEvent, MapRef } from "react-map-gl/mapbox";
 import type { LayerSpecification } from "mapbox-gl";
@@ -55,6 +55,17 @@ export function BirdarMap({
 }: MapProps) {
   const mapRef = useRef<MapRef>(null);
   const hasAutoZoomed = useRef(false);
+
+  const [isDark, setIsDark] = useState(false);
+  useEffect(() => {
+    const root = document.documentElement;
+    setIsDark(root.classList.contains("dark"));
+    const observer = new MutationObserver(() => {
+      setIsDark(root.classList.contains("dark"));
+    });
+    observer.observe(root, { attributes: true, attributeFilter: ["class"] });
+    return () => observer.disconnect();
+  }, []);
 
   const notableBirds = useMemo(() => {
     if (!geojson) return [];
@@ -159,7 +170,7 @@ export function BirdarMap({
         zoom: 14,
       }}
       style={{ width: "100%", height: "100vh" }}
-      mapStyle="mapbox://styles/mapbox/outdoors-v12"
+      mapStyle={isDark ? "mapbox://styles/mapbox/dark-v11" : "mapbox://styles/mapbox/outdoors-v12"}
       interactiveLayerIds={["unclustered-point"]}
       onClick={handleClick}
       cursor="pointer"
@@ -181,9 +192,9 @@ export function BirdarMap({
       </Source>
 
       {/* Notable bird markers with pulse */}
-      {notableBirds.map((feature) => (
+      {notableBirds.map((feature, i) => (
         <Marker
-          key={`notable-${feature.properties.speciesCode}-${feature.properties.obsDt}`}
+          key={`notable-${feature.properties.speciesCode}-${feature.geometry.coordinates[0]}-${feature.geometry.coordinates[1]}-${i}`}
           longitude={feature.geometry.coordinates[0]}
           latitude={feature.geometry.coordinates[1]}
           anchor="center"
@@ -193,9 +204,9 @@ export function BirdarMap({
           }}
         >
           <div className="relative flex cursor-pointer items-center justify-center">
-            <div className="pulse-ring absolute h-7 w-7 rounded-full border-2 border-purple-500" />
+            <div className="pulse-ring absolute h-6 w-6 rounded-full border border-purple-400/50" />
             <div
-              className="h-4.5 w-4.5 rounded-full border-2 border-white bg-purple-500 shadow-md"
+              className="h-3.5 w-3.5 rounded-full border-2 border-white bg-purple-400 shadow-md"
               style={{ opacity: feature.properties.opacity }}
             />
           </div>
