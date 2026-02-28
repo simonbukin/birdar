@@ -1,14 +1,13 @@
 "use client";
 
-import { useRef, useEffect } from "react";
+import { useRef, useLayoutEffect } from "react";
 import { motion } from "motion/react";
 import type { BirdSighting, BirdSightingsGeoJSON } from "@/lib/types";
 
 interface BirdLogProps {
   geojson: BirdSightingsGeoJSON | undefined;
   onSelect: (bird: BirdSighting) => void;
-  savedScrollTop: number;
-  onScrollChange: (scrollTop: number) => void;
+  scrollRef: React.RefObject<number>;
 }
 
 function timeAgo(obsDt: string): string {
@@ -22,14 +21,14 @@ function timeAgo(obsDt: string): string {
   return `${days}d`;
 }
 
-export function BirdLog({ geojson, onSelect, savedScrollTop, onScrollChange }: BirdLogProps) {
-  const scrollRef = useRef<HTMLDivElement>(null);
+export function BirdLog({ geojson, onSelect, scrollRef }: BirdLogProps) {
+  const listRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (scrollRef.current && savedScrollTop > 0) {
-      scrollRef.current.scrollTop = savedScrollTop;
+  useLayoutEffect(() => {
+    if (listRef.current && scrollRef.current > 0) {
+      listRef.current.scrollTop = scrollRef.current;
     }
-  }, [savedScrollTop]);
+  }, [scrollRef]);
 
   const birds = geojson?.features
     .map((f) => f.properties)
@@ -42,7 +41,7 @@ export function BirdLog({ geojson, onSelect, savedScrollTop, onScrollChange }: B
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -8 }}
       transition={{ duration: 0.2, ease: "easeOut" }}
-      className="absolute left-4 top-16 z-20 w-72 max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg bg-surface-elevated shadow-lg"
+      className="absolute left-4 top-[65px] z-20 w-72 max-w-[calc(100vw-2rem)] overflow-hidden rounded-md bg-surface-elevated/80 shadow-lg backdrop-blur-md"
     >
       <div className="border-b border-border px-3 py-2">
         <h2 className="font-display text-sm font-semibold text-on-surface">
@@ -51,8 +50,10 @@ export function BirdLog({ geojson, onSelect, savedScrollTop, onScrollChange }: B
       </div>
 
       <div
-        ref={scrollRef}
-        onScroll={(e) => onScrollChange(e.currentTarget.scrollTop)}
+        ref={listRef}
+        onScroll={(e) => {
+          scrollRef.current = e.currentTarget.scrollTop;
+        }}
         className="max-h-80 overflow-y-auto"
       >
         {birds.length === 0 ? (

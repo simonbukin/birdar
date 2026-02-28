@@ -152,6 +152,26 @@ export function BirdarMap({
     [onBirdSelect]
   );
 
+  const handleLoad = useCallback(() => {
+    const mapWrapper = mapRef.current;
+    if (!mapWrapper) return;
+    const gl = mapWrapper.getMap();
+    const style = gl.getStyle();
+    if (!style?.layers) return;
+    for (const layer of style.layers) {
+      if (
+        layer.id.startsWith("poi-label") &&
+        !layer.id.includes("park") &&
+        !layer.id.includes("landmark")
+      ) {
+        gl.setLayoutProperty(layer.id, "visibility", "none");
+      }
+      if (layer.id.startsWith("transit-label")) {
+        gl.setLayoutProperty(layer.id, "visibility", "none");
+      }
+    }
+  }, []);
+
   const handleRecenter = useCallback(() => {
     mapRef.current?.flyTo({
       center: [longitude, latitude],
@@ -171,8 +191,10 @@ export function BirdarMap({
       }}
       style={{ width: "100%", height: "100vh" }}
       mapStyle={isDark ? "mapbox://styles/mapbox/dark-v11" : "mapbox://styles/mapbox/outdoors-v12"}
+      onStyleData={handleLoad}
       interactiveLayerIds={["unclustered-point"]}
       onClick={handleClick}
+      onLoad={handleLoad}
       cursor="pointer"
     >
       {/* User location marker */}
@@ -216,7 +238,7 @@ export function BirdarMap({
       {/* Recenter button */}
       <button
         onClick={handleRecenter}
-        className="absolute bottom-6 right-4 z-10 flex h-10 w-10 items-center justify-center rounded-lg bg-surface-elevated shadow-md transition-colors hover:bg-border"
+        className="absolute bottom-6 right-4 z-10 flex h-10 w-10 items-center justify-center rounded-md bg-surface-elevated shadow-md transition-colors hover:bg-border"
         title="Re-center map"
       >
         <svg

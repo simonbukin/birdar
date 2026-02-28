@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { AnimatePresence, motion } from "motion/react";
 import { useGeolocation } from "@/hooks/use-geolocation";
@@ -9,6 +9,7 @@ import { DetailPanel } from "@/components/detail-panel";
 import { SplashScreen } from "@/components/splash-screen";
 import { BirdLog } from "@/components/bird-log";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { BirdIcon } from "@/components/bird-icon";
 import { AlertCircle, Clock } from "lucide-react";
 import type { BirdSighting } from "@/lib/types";
 
@@ -37,7 +38,7 @@ export default function Home() {
   const [selectedBird, setSelectedBird] = useState<BirdSighting | null>(null);
   const [flyToBird, setFlyToBird] = useState<BirdSighting | null>(null);
   const [logOpen, setLogOpen] = useState(false);
-  const [logScrollTop, setLogScrollTop] = useState(0);
+  const logScrollRef = useRef(0);
   const [splashDismissed, setSplashDismissed] = useState(false);
 
   const handleLogSelect = useCallback((bird: BirdSighting) => {
@@ -58,9 +59,18 @@ export default function Home() {
 
   const coLocatedBirds = useMemo(() => {
     if (!selectedBird || !geojson) return [];
-    return geojson.features
+    const atLocation = geojson.features
       .filter((f) => f.properties.lat === selectedBird.lat && f.properties.lng === selectedBird.lng)
       .map((f) => f.properties);
+    // Dedupe by speciesCode — keep the most recent observation per species
+    const seen = new Map<string, BirdSighting>();
+    for (const bird of atLocation) {
+      const existing = seen.get(bird.speciesCode);
+      if (!existing || new Date(bird.obsDt) > new Date(existing.obsDt)) {
+        seen.set(bird.speciesCode, bird);
+      }
+    }
+    return Array.from(seen.values());
   }, [selectedBird, geojson]);
 
   return (
@@ -80,10 +90,8 @@ export default function Home() {
       <ThemeToggle />
 
       {/* Branding */}
-      <button
-        onClick={() => setLogOpen((prev) => !prev)}
-        className="absolute left-4 top-4 z-30 flex items-center gap-3 rounded-lg bg-surface-elevated/80 px-4 py-2 shadow-md backdrop-blur-md transition-colors hover:bg-surface-elevated"
-      >
+      <div className="absolute left-4 top-4 z-30 flex items-center gap-2.5 rounded-md bg-surface-elevated/80 px-4 py-2 shadow-md backdrop-blur-md">
+        <BirdIcon size={24} className="text-on-surface" />
         <h1 className="font-display text-xl font-bold text-on-surface">
           Birdar
         </h1>
@@ -95,10 +103,16 @@ export default function Home() {
             <span>
               {birdCount} bird{birdCount !== 1 ? "s" : ""} nearby
             </span>
-            <Clock size={14} className="ml-0.5 text-on-surface-muted" />
           </div>
         )}
-      </button>
+        <button
+          onClick={() => setLogOpen((prev) => !prev)}
+          className="ml-1 flex h-7 w-7 cursor-pointer items-center justify-center rounded transition-colors hover:bg-border/60"
+          title="Recent sightings"
+        >
+          <Clock size={16} className={logOpen ? "text-primary" : "text-on-surface-muted"} />
+        </button>
+      </div>
 
       {/* Bird log dropdown */}
       <AnimatePresence>
@@ -106,8 +120,7 @@ export default function Home() {
           <BirdLog
             geojson={geojson}
             onSelect={handleLogSelect}
-            savedScrollTop={logScrollTop}
-            onScrollChange={setLogScrollTop}
+            scrollRef={logScrollRef}
           />
         )}
       </AnimatePresence>
@@ -119,7 +132,7 @@ export default function Home() {
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            className="absolute left-1/2 top-4 z-10 flex -translate-x-1/2 items-center gap-2 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-700 shadow-md"
+            className="absolute left-1/2 top-4 z-10 flex -translate-x-1/2 items-center gap-2 rounded-md bg-red-50 px-4 py-2 text-sm text-red-700 shadow-md"
           >
             <AlertCircle size={16} />
             <span>Couldn&apos;t fetch bird data. Retrying...</span>
@@ -134,7 +147,7 @@ export default function Home() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="absolute bottom-20 left-1/2 z-10 -translate-x-1/2 rounded-lg bg-surface-elevated/90 px-6 py-3 text-center shadow-md backdrop-blur-md"
+            className="absolute bottom-20 left-1/2 z-10 -translate-x-1/2 rounded-md bg-surface-elevated/90 px-6 py-3 text-center shadow-md backdrop-blur-md"
           >
             <p className="text-sm text-on-surface-muted">
               No recent sightings in this area. Try zooming out or moving the
@@ -148,7 +161,7 @@ export default function Home() {
       <AnimatePresence>
         {selectedBird && (
           <DetailPanel
-            key={`${selectedBird.speciesCode}-${selectedBird.obsDt}-${selectedBird.lat}`}
+            key={`loc-${selectedBird.lat}-${selectedBird.lng}`}
             bird={selectedBird}
             coLocatedBirds={coLocatedBirds}
             onBirdChange={setSelectedBird}

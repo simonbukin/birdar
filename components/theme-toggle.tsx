@@ -37,7 +37,7 @@ export function ThemeToggle() {
   return (
     <button
       onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
-      className="absolute right-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-lg bg-surface-elevated/80 shadow-md backdrop-blur-md transition-colors hover:bg-surface-elevated"
+      className="absolute right-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-md bg-surface-elevated/80 shadow-md backdrop-blur-md transition-colors hover:bg-surface-elevated"
       title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
     >
       {theme === "dark" ? (

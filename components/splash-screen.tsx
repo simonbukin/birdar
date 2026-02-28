@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
+import { BirdIcon } from "./bird-icon";
 
 export function SplashScreen() {
   return (
@@ -10,6 +11,7 @@ export function SplashScreen() {
       transition={{ duration: 0.6, ease: "easeOut" }}
       className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-surface"
     >
+      <BirdIcon size={80} className="mb-6 text-on-surface" />
       <h1 className="font-display text-6xl font-bold tracking-tight text-on-surface">
         BIRDAR
       </h1>

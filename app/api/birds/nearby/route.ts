@@ -18,7 +18,7 @@ async function fetchEBird(url: string, lat: string, lng: string): Promise<EBirdO
     lat,
     lng,
     dist: "25",
-    back: "14",
+    back: "5",
   });
 
   if (url === EBIRD_BASE) {

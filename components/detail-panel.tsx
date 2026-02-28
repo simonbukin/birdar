@@ -1,7 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import { X, MapPin, Clock, Bird, Copy, Check, ExternalLink, ChevronLeft, ChevronRight } from "lucide-react";
+import { X, MapPin, Clock, Bird, ChevronLeft, ChevronRight } from "lucide-react";
 import Image from "next/image";
 import { motion } from "motion/react";
 import { useBirdInfo } from "@/hooks/use-bird-info";
@@ -28,8 +27,6 @@ interface DetailPanelProps {
 }
 
 export function DetailPanel({ bird, coLocatedBirds = [], onBirdChange, onClose }: DetailPanelProps) {
-  const [copied, setCopied] = useState(false);
-
   const currentIndex = coLocatedBirds.findIndex(
     (b) => b.speciesCode === bird.speciesCode && b.obsDt === bird.obsDt
   );
@@ -50,22 +47,22 @@ export function DetailPanel({ bird, coLocatedBirds = [], onBirdChange, onClose }
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: 20, scale: 0.95 }}
       transition={{ duration: 0.2, ease: "easeOut" }}
-      className="absolute bottom-4 right-4 z-10 flex w-96 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl bg-surface-elevated shadow-lg"
+      className="absolute bottom-4 right-4 z-10 flex w-96 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-md bg-surface-elevated shadow-lg"
     >
-      <div className="relative">
+      <div className="relative h-48 w-full overflow-hidden bg-border">
         {infoLoading ? (
-          <div className="h-48 w-full animate-pulse bg-border" />
+          <div className="h-full w-full animate-pulse" />
         ) : info?.thumbnailUrl ? (
           <Image
             src={info.thumbnailUrl}
             alt={bird.comName}
             width={400}
             height={200}
-            className="h-48 w-full object-cover"
+            className="h-full w-full object-cover"
             unoptimized
           />
         ) : (
-          <div className="flex h-48 w-full items-center justify-center bg-border">
+          <div className="flex h-full w-full items-center justify-center">
             <Bird size={48} className="text-on-surface-muted" />
           </div>
         )}
@@ -167,29 +164,14 @@ export function DetailPanel({ bird, coLocatedBirds = [], onBirdChange, onClose }
           </div>
           <div className="flex items-center gap-1.5">
             <MapPin size={12} className="shrink-0" />
-            <span className="truncate">{bird.locName}</span>
-          </div>
-          <div className="flex items-center gap-1">
             <a
               href={`https://www.google.com/maps?q=${bird.lat},${bird.lng}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-1 text-primary hover:underline"
+              className="truncate text-primary hover:underline"
             >
-              <ExternalLink size={10} />
-              <span>{bird.lat.toFixed(4)}, {bird.lng.toFixed(4)}</span>
+              {bird.locName}
             </a>
-            <button
-              onClick={() => {
-                navigator.clipboard.writeText(`${bird.lat},${bird.lng}`);
-                setCopied(true);
-                setTimeout(() => setCopied(false), 1500);
-              }}
-              className="ml-1 flex items-center gap-0.5 rounded px-1 py-0.5 transition-colors hover:bg-border"
-              title="Copy coordinates"
-            >
-              {copied ? <Check size={10} className="text-primary" /> : <Copy size={10} />}
-            </button>
           </div>
         </div>
 
