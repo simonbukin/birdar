@@ -1,0 +1,13 @@
+We're building a new project called Birdar. This is an website focused around surfacing recent birds spotted in your area, and incentivizing you to go out and find them.
+
+The key user flow here looks like this: the user opens up Birdar in their browser, and sees their surroundings on a map, with pings on the map denoting birds that have been seen in that area. These pings are color coded based on rarity, and clicking on them surfaces a modal that shows summary info of the bird spotted (eg. the name, scientific name, an audio recording of its call, and a picture). This page is "live" in the sense that it polls bird data source periodically, grabbing new observations. The core idea is that the user, now aware of how much is happening around them, is spurred to go out and find nature in their surroundings.
+
+We'll be using NextJS for the frontend, with Mapbox as the primary display of the "map of your area". For getting the bird observation data, we will use the EBird API. Birds have a "rarity" system, which is determined by observations of that species in the area as well as "confirmed" status (eg. an unconfirmed spotting of a bird is more "exciting" and thus more rare.). We can find sample calls via the XenoCanto API, and summary stats can be fetched from Wikimedia/pedia
+
+We're primarily using NextJS to not have to spin up a backend, as such, we should handle all API calling and usage via API routes. It's February 2026, so we're using the App Router, as well as modern, performant, and standard NextJS practices. To make these queries, we should use Tanstack Query.
+
+For styling, we are using Tailwind V4 and clean, simple design tokens that allow tweaking the style as we go along to get things looking just right. Dark and light themes should be easy with this approach. We should not hardcode colors or styles, and instead primarily focus on the design token approach. Animations are handled by Framer Motion, prioritizing small, simple animations to make the interface feel alive. Font-wise, we should try out a couple, but Rubik and Outfit are good starts. We should use Google Fonts for simplicity. Lucide Icons are our preferred icons.
+
+We should focus on a "bright and airy" sort of style, with a touch of brutalism. Think the 2001 Space Odyssey obelisk in a the middle of a grassy field, or Porter Robinson's "Nature" album cover.
+
+Deployment-wise, we will be using Vercel. Right now, for simplicity's sake, we will not have auth, so we need to make sure to properly cache API calls to places like Mapbox and EBird to a) be respectful of the APIs we are using and b) not hit rate limits.
