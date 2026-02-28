@@ -7,9 +7,10 @@ interface AudioPlayerProps {
   audioUrl: string | null;
   recordist: string;
   licenseUrl: string;
+  fallbackDuration?: string;
 }
 
-export function AudioPlayer({ audioUrl, recordist, licenseUrl }: AudioPlayerProps) {
+export function AudioPlayer({ audioUrl, recordist, licenseUrl, fallbackDuration }: AudioPlayerProps) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -40,7 +41,9 @@ export function AudioPlayer({ audioUrl, recordist, licenseUrl }: AudioPlayerProp
 
   const handleLoadedMetadata = useCallback(() => {
     const audio = audioRef.current;
-    if (audio) setDuration(audio.duration);
+    if (audio && isFinite(audio.duration) && audio.duration > 0) {
+      setDuration(audio.duration);
+    }
   }, []);
 
   const handleEnded = useCallback(() => {
@@ -105,7 +108,7 @@ export function AudioPlayer({ audioUrl, recordist, licenseUrl }: AudioPlayerProp
           </div>
           <div className="flex justify-between text-xs text-on-surface-muted">
             <span>{formatTime(currentTime)}</span>
-            <span>{duration > 0 ? formatTime(duration) : "--:--"}</span>
+            <span>{duration > 0 ? formatTime(duration) : (fallbackDuration ?? "--:--")}</span>
           </div>
         </div>
       </div>

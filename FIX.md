@@ -1,0 +1,6 @@
+- Seems like some audio retrievals show a NaN as the total length. Investigate this please. It should show a full time, perhaps we are fetching or calculating the end time incorrectly?
+- We should have a loading / splash screen that has a little vignette with BIRDAR (title) BIRDS ARE EVERYWHERE (subtitle) when you first open the page. It should appear briefly on load and fade out with an ease when the app is ready.
+- i'd prefer we didn't cluster, since this invalidates the "rare bird" ping. Let's see if it would be feasible to not cluster at all and show all birds at once.
+- we should start the default zoom a little closer in. If the closer zoom level has no seen birds post load, it should zoom out slightly. basically, its min(default_min_zoom, zoom_of_closest_bird_observed)
+- we should encoded recency somehow in the styling. rare birds should have a purple pulse (normal birds do not have a pulse), but we should use an urgency / recency color scheme perhaps? or we could do this via opacity. eg 25% opacity is seen a while ago (2+ days) versus 100% is in the last 6 hours.
+- it would be great to have a "log" that shows the birds by recency in a list you can open, instead of just a "X birds seen" next the Birdar text. just a list of those birds.

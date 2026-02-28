@@ -62,10 +62,21 @@ function toGeoJSON(
   return { type: "FeatureCollection", features };
 }
 
+function computeOpacity(ageHours: number): number {
+  if (ageHours < 6) return 1.0;
+  if (ageHours < 24) return 0.75;
+  if (ageHours < 48) return 0.5;
+  return 0.25;
+}
+
 function toFeature(
   obs: EBirdObservation,
   rarity: BirdSighting["rarity"]
 ): BirdSightingFeature {
+  const obsDt = new Date(obs.obsDt);
+  const ageHours = Math.max(0, (Date.now() - obsDt.getTime()) / (1000 * 60 * 60));
+  const opacity = computeOpacity(ageHours);
+
   return {
     type: "Feature",
     geometry: {
@@ -82,6 +93,8 @@ function toFeature(
       lat: obs.lat,
       lng: obs.lng,
       rarity,
+      ageHours: Math.round(ageHours * 10) / 10,
+      opacity,
     },
   };
 }

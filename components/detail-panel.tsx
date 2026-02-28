@@ -105,6 +105,7 @@ export function DetailPanel({ bird, onClose }: DetailPanelProps) {
               audioUrl={audio?.audioUrl ?? null}
               recordist={"recordist" in (audio ?? {}) ? (audio as { recordist: string }).recordist : "Unknown"}
               licenseUrl={"licenseUrl" in (audio ?? {}) ? (audio as { licenseUrl: string }).licenseUrl : ""}
+              fallbackDuration={"duration" in (audio ?? {}) ? (audio as { duration: string }).duration : undefined}
             />
           )}
         </div>

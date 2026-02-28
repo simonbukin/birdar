@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import dynamic from "next/dynamic";
 import { AnimatePresence, motion } from "motion/react";
 import { useGeolocation } from "@/hooks/use-geolocation";
 import { useNearbyBirds } from "@/hooks/use-nearby-birds";
 import { DetailPanel } from "@/components/detail-panel";
-import { Locate, AlertCircle } from "lucide-react";
+import { SplashScreen } from "@/components/splash-screen";
+import { BirdLog } from "@/components/bird-log";
+import { AlertCircle } from "lucide-react";
 import type { BirdSighting } from "@/lib/types";
 
 const BirdarMap = dynamic(
@@ -32,16 +34,21 @@ export default function Home() {
     isFetching,
   } = useNearbyBirds(latitude, longitude);
   const [selectedBird, setSelectedBird] = useState<BirdSighting | null>(null);
+  const [flyToBird, setFlyToBird] = useState<BirdSighting | null>(null);
+  const [logOpen, setLogOpen] = useState(false);
+  const [splashDismissed, setSplashDismissed] = useState(false);
 
-  if (geoLoading) {
-    return (
-      <div className="flex h-screen w-full flex-col items-center justify-center gap-3 bg-surface">
-        <Locate size={32} className="animate-pulse text-primary" />
-        <p className="font-display text-lg text-on-surface-muted">
-          Finding birds near you...
-        </p>
-      </div>
-    );
+  const handleLogSelect = useCallback((bird: BirdSighting) => {
+    setSelectedBird(bird);
+    setFlyToBird(bird);
+    setLogOpen(false);
+  }, []);
+
+  const isReady = !geoLoading && geojson !== undefined;
+
+  // Dismiss splash once ready
+  if (isReady && !splashDismissed) {
+    setSplashDismissed(true);
   }
 
   const birdCount = geojson?.features.length ?? 0;
@@ -49,15 +56,23 @@ export default function Home() {
 
   return (
     <div className="relative h-screen w-full overflow-hidden">
+      <AnimatePresence>
+        {!splashDismissed && <SplashScreen />}
+      </AnimatePresence>
+
       <BirdarMap
         latitude={latitude}
         longitude={longitude}
         geojson={geojson}
         onBirdSelect={setSelectedBird}
+        flyToBird={flyToBird}
       />
 
       {/* Branding */}
-      <div className="absolute left-4 top-4 z-10 flex items-center gap-3 rounded-lg bg-surface-elevated/80 px-4 py-2 shadow-md backdrop-blur-md">
+      <button
+        onClick={() => setLogOpen((prev) => !prev)}
+        className="absolute left-4 top-4 z-10 flex items-center gap-3 rounded-lg bg-surface-elevated/80 px-4 py-2 shadow-md backdrop-blur-md transition-colors hover:bg-surface-elevated"
+      >
         <h1 className="font-display text-xl font-bold text-on-surface">
           Birdar
         </h1>
@@ -71,7 +86,18 @@ export default function Home() {
             </span>
           </div>
         )}
-      </div>
+      </button>
+
+      {/* Bird log panel */}
+      <AnimatePresence>
+        {logOpen && (
+          <BirdLog
+            geojson={geojson}
+            onSelect={handleLogSelect}
+            onClose={() => setLogOpen(false)}
+          />
+        )}
+      </AnimatePresence>
 
       {/* Error banner */}
       <AnimatePresence>

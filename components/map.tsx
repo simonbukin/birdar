@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { Map as MapGL, Source, Layer, Marker } from "react-map-gl/mapbox";
 import type { MapMouseEvent, MapRef } from "react-map-gl/mapbox";
 import type { LayerSpecification } from "mapbox-gl";
@@ -12,76 +12,32 @@ interface MapProps {
   longitude: number;
   geojson: BirdSightingsGeoJSON | undefined;
   onBirdSelect: (bird: BirdSighting) => void;
+  flyToBird?: BirdSighting | null;
   onRecenter?: () => void;
 }
-
-const clusterLayer: LayerSpecification = {
-  id: "clusters",
-  type: "circle",
-  source: "bird-sightings",
-  filter: ["has", "point_count"],
-  paint: {
-    "circle-color": [
-      "step",
-      ["get", "point_count"],
-      "#7dd3c0",
-      10,
-      "#4db8a4",
-      50,
-      "#2d9a8c",
-    ],
-    "circle-radius": ["step", ["get", "point_count"], 18, 10, 24, 50, 32],
-    "circle-stroke-width": 2,
-    "circle-stroke-color": "#ffffff",
-  },
-};
-
-const clusterCountLayer: LayerSpecification = {
-  id: "cluster-count",
-  type: "symbol",
-  source: "bird-sightings",
-  filter: ["has", "point_count"],
-  layout: {
-    "text-field": ["get", "point_count_abbreviated"],
-    "text-size": 13,
-    "text-font": ["DIN Pro Medium", "Arial Unicode MS Bold"],
-  },
-  paint: {
-    "text-color": "#ffffff",
-  },
-};
 
 const unclusteredPointLayer: LayerSpecification = {
   id: "unclustered-point",
   type: "circle",
   source: "bird-sightings",
-  filter: ["!", ["has", "point_count"]],
+  filter: ["!=", ["get", "rarity"], "notable"],
   paint: {
-    "circle-color": [
-      "match",
-      ["get", "rarity"],
-      "notable",
-      "#e0943a",
-      "#4db8a4",
-    ],
+    "circle-color": "#4db8a4",
     "circle-radius": [
-      "case",
-      ["==", ["get", "rarity"], "notable"],
-      9,
-      [
-        "interpolate",
-        ["linear"],
-        ["coalesce", ["get", "howMany"], 1],
-        1,
-        5,
-        10,
-        7,
-        50,
-        10,
-      ],
+      "interpolate",
+      ["linear"],
+      ["coalesce", ["get", "howMany"], 1],
+      1,
+      5,
+      10,
+      7,
+      50,
+      10,
     ],
+    "circle-opacity": ["coalesce", ["get", "opacity"], 1],
     "circle-stroke-width": 2,
     "circle-stroke-color": "#ffffff",
+    "circle-stroke-opacity": ["coalesce", ["get", "opacity"], 1],
   },
 };
 
@@ -95,8 +51,63 @@ export function BirdarMap({
   longitude,
   geojson,
   onBirdSelect,
+  flyToBird,
 }: MapProps) {
   const mapRef = useRef<MapRef>(null);
+  const hasAutoZoomed = useRef(false);
+
+  const notableBirds = useMemo(() => {
+    if (!geojson) return [];
+    return geojson.features.filter((f) => f.properties.rarity === "notable");
+  }, [geojson]);
+
+  useEffect(() => {
+    if (hasAutoZoomed.current || !geojson || geojson.features.length === 0) return;
+    hasAutoZoomed.current = true;
+
+    const map = mapRef.current;
+    if (!map) return;
+
+    // Check if any birds are visible in the current viewport
+    const canvas = map.getCanvas();
+    const rendered = map.queryRenderedFeatures(
+      [[0, 0], [canvas.width, canvas.height]],
+      { layers: ["unclustered-point"] }
+    );
+
+    if (rendered.length > 0) return;
+
+    // No birds visible — compute bounds of nearest ~5 birds + user location
+    const sorted = [...geojson.features].sort((a, b) => {
+      const dA = Math.hypot(a.geometry.coordinates[0] - longitude, a.geometry.coordinates[1] - latitude);
+      const dB = Math.hypot(b.geometry.coordinates[0] - longitude, b.geometry.coordinates[1] - latitude);
+      return dA - dB;
+    });
+
+    const nearest = sorted.slice(0, 5);
+    let minLng = longitude, maxLng = longitude, minLat = latitude, maxLat = latitude;
+    for (const f of nearest) {
+      const [fLng, fLat] = f.geometry.coordinates;
+      if (fLng < minLng) minLng = fLng;
+      if (fLng > maxLng) maxLng = fLng;
+      if (fLat < minLat) minLat = fLat;
+      if (fLat > maxLat) maxLat = fLat;
+    }
+
+    map.fitBounds(
+      [[minLng, minLat], [maxLng, maxLat]],
+      { padding: 60, maxZoom: 14, duration: 1000 }
+    );
+  }, [geojson, latitude, longitude]);
+
+  useEffect(() => {
+    if (!flyToBird || !mapRef.current) return;
+    mapRef.current.flyTo({
+      center: [flyToBird.lng, flyToBird.lat],
+      zoom: 15,
+      duration: 1000,
+    });
+  }, [flyToBird]);
 
   const handleClick = useCallback(
     (e: MapMouseEvent) => {
@@ -120,37 +131,11 @@ export function BirdarMap({
             lat: props.lat as number,
             lng: props.lng as number,
             rarity: props.rarity as BirdSighting["rarity"],
+            ageHours: (props.ageHours as number) ?? 0,
+            opacity: (props.opacity as number) ?? 1,
           });
         }
         return;
-      }
-
-      const clusterFeatures = map.queryRenderedFeatures(e.point, {
-        layers: ["clusters"],
-      });
-
-      if (clusterFeatures.length > 0) {
-        const clusterId = clusterFeatures[0].properties
-          ?.cluster_id as number;
-        const source = map.getSource("bird-sightings");
-        if (source && "getClusterExpansionZoom" in source) {
-          (
-            source as unknown as {
-              getClusterExpansionZoom: (
-                id: number,
-                cb: (err: Error | null, zoom: number) => void
-              ) => void;
-            }
-          ).getClusterExpansionZoom(clusterId, (err, zoom) => {
-            if (err) return;
-            const coords = (clusterFeatures[0].geometry as GeoJSON.Point)
-              .coordinates as [number, number];
-            map.easeTo({
-              center: coords,
-              zoom,
-            });
-          });
-        }
       }
     },
     [onBirdSelect]
@@ -159,7 +144,7 @@ export function BirdarMap({
   const handleRecenter = useCallback(() => {
     mapRef.current?.flyTo({
       center: [longitude, latitude],
-      zoom: 12,
+      zoom: 14,
       duration: 1000,
     });
   }, [latitude, longitude]);
@@ -171,11 +156,11 @@ export function BirdarMap({
       initialViewState={{
         longitude,
         latitude,
-        zoom: 12,
+        zoom: 14,
       }}
       style={{ width: "100%", height: "100vh" }}
       mapStyle="mapbox://styles/mapbox/outdoors-v12"
-      interactiveLayerIds={["unclustered-point", "clusters"]}
+      interactiveLayerIds={["unclustered-point"]}
       onClick={handleClick}
       cursor="pointer"
     >
@@ -191,14 +176,31 @@ export function BirdarMap({
         id="bird-sightings"
         type="geojson"
         data={geojson ?? EMPTY_GEOJSON}
-        cluster={true}
-        clusterMaxZoom={14}
-        clusterRadius={50}
       >
-        <Layer {...clusterLayer} />
-        <Layer {...clusterCountLayer} />
         <Layer {...unclusteredPointLayer} />
       </Source>
+
+      {/* Notable bird markers with pulse */}
+      {notableBirds.map((feature) => (
+        <Marker
+          key={`notable-${feature.properties.speciesCode}-${feature.properties.obsDt}`}
+          longitude={feature.geometry.coordinates[0]}
+          latitude={feature.geometry.coordinates[1]}
+          anchor="center"
+          onClick={(e) => {
+            e.originalEvent.stopPropagation();
+            onBirdSelect(feature.properties);
+          }}
+        >
+          <div className="relative flex cursor-pointer items-center justify-center">
+            <div className="pulse-ring absolute h-7 w-7 rounded-full border-2 border-purple-500" />
+            <div
+              className="h-4.5 w-4.5 rounded-full border-2 border-white bg-purple-500 shadow-md"
+              style={{ opacity: feature.properties.opacity }}
+            />
+          </div>
+        </Marker>
+      ))}
 
       {/* Recenter button */}
       <button

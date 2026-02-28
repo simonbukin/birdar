@@ -22,6 +22,8 @@ export interface BirdSighting {
   lat: number;
   lng: number;
   rarity: "common" | "notable";
+  ageHours: number;
+  opacity: number;
 }
 
 export interface BirdSightingFeature {
